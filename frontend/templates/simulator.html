@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Top Control & Configuration Bar -->
+  <div class="col-12">
+    <div class="card-noc p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        
+        <!-- Topology & Algorithm Selection -->
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div>
+            <label class="form-label text-muted small mb-1">Topology Template</label>
+            <select class="form-select form-select-noc" id="globalTopologySelect" style="min-width: 195px;">
+              <option value="gpar_demo">GPAR Intelligent Routing Demo (8 Nodes)</option>
+              <option value="grid_4x4">4×4 Grid Network (16 Nodes)</option>
+              <option value="erdos_renyi">Erdős–Rényi Random</option>
+              <option value="barabasi_albert">Barabási–Albert Scale-Free</option>
+              <option value="abilene">Abilene US Backbone (11 Nodes)</option>
+              <option value="geant">GÉANT European Backbone (22 Nodes)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label text-muted small mb-1">Routing Algorithm</label>
+            <select class="form-select form-select-noc" id="globalAlgorithmSelect" style="min-width: 185px;">
+              <option value="gpar_gradient">GPAR-Gradient (Online Learning)</option>
+              <option value="gpar_prediction">GPAR-Prediction (Fixed Weights)</option>
+              <option value="dynamic_dijkstra">Dynamic Dijkstra (No ML)</option>
+              <option value="dijkstra">Dijkstra Shortest Path</option>
+              <option value="bellman_ford">Bellman-Ford Algorithm</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label text-muted small mb-1">Traffic Scenario Preset</label>
+            <div class="btn-group">
+              <button class="btn btn-sm btn-outline-custom" id="btnPresetNormal" title="Moderate normal traffic load">
+                <i class="bi bi-check-circle text-success"></i> Normal
+              </button>
+              <button class="btn btn-sm btn-outline-custom" id="btnPresetSurge" title="Sudden demand surge">
+                <i class="bi bi-graph-up-arrow text-info"></i> Surge
+              </button>
+              <button class="btn btn-sm btn-outline-custom" id="btnPresetHotspot" title="12 flows of 60 Mbps targeting central node">
+                <i class="bi bi-fire text-danger"></i> Hotspot
+              </button>
+              <button class="btn btn-sm btn-outline-custom" id="btnPresetBursty">
+                <i class="bi bi-lightning-charge text-warning"></i> Bursty
+              </button>
+              <button class="btn btn-sm btn-outline-custom" id="btnPresetDistributed">
+                <i class="bi bi-arrows-angle-expand text-info"></i> Distributed
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Duration & Speed -->
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div>
+            <label class="form-label text-muted small mb-1">Duration (Stop At)</label>
+            <select class="form-select form-select-noc" id="simDurationSelect" style="min-width: 135px;">
+              <option value="25">25 Ticks</option>
+              <option value="50">50 Ticks</option>
+              <option value="100" selected>100 Ticks</option>
+              <option value="200">200 Ticks</option>
+              <option value="500">500 Ticks</option>
+              <option value="0">Unlimited (∞)</option>
+            </select>
+          </div>
+          <div class="d-flex align-items-center gap-2 mt-3">
+            <label class="text-muted small mb-0"><i class="bi bi-speedometer me-1"></i>Speed:</label>
+            <input type="range" class="form-range" id="speedSlider" min="100" max="1000" value="700" style="width: 95px;">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Network Topology Designer & Simulator Canvas -->
+  <div class="col-12 col-xl-8">
+    <div class="card-noc p-2">
+
+      <!-- Topology Editor Toolbar -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-2 py-2 mb-2 rounded" style="background: rgba(15, 23, 42, 0.92); border: 1px solid var(--border-color);">
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Editor Mode">
+            <button type="button" class="btn btn-cyan" id="btnModeSelect" title="Select, Inspect & Drag Nodes">
+              <i class="bi bi-cursor-fill me-1"></i>Select / Move
+            </button>
+            <button type="button" class="btn btn-outline-custom" id="btnModeAddNode" title="Click empty canvas to create a node">
+              <i class="bi bi-plus-circle me-1"></i>Add Node
+            </button>
+            <button type="button" class="btn btn-outline-custom" id="btnModeAddEdge" title="Drag from node to node to connect">
+              <i class="bi bi-bezier2 me-1"></i>Add Connection
+            </button>
+          </div>
+
+          <div class="form-check form-switch ms-2 mb-0 d-flex align-items-center gap-1">
+            <input class="form-check-input" type="checkbox" id="chkDirectedEdge">
+            <label class="form-check-label small text-muted" for="chkDirectedEdge" title="Create one-way directed links">Directed (→)</label>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          <button type="button" class="btn btn-sm btn-outline-danger" id="btnDeleteSelected" disabled title="Delete selected node or link (Del)">
+            <i class="bi bi-trash me-1"></i>Delete Selected
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-warning" id="btnClearGraph" title="Clear all nodes and links">
+            <i class="bi bi-eraser me-1"></i>Clear Graph
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-custom" id="btnResetTopology" title="Restore predefined topology template">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Topology
+          </button>
+          <button type="button" class="btn btn-sm btn-success" id="btnSimRunPause">
+            <i class="bi bi-play-fill me-1"></i>Run Simulation
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Bar -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center px-2 py-2 mb-2 rounded" style="background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-color);">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="badge bg-success" id="simLiveBadge">
+            <span class="spinner-grow spinner-grow-sm me-1" role="status" aria-hidden="true" id="simLiveSpinner"></span>
+            <span id="simLiveText">LIVE</span>
+          </span>
+          <span class="small text-muted font-monospace">Latency: <strong class="text-cyan" id="simLatency">0.0 ms</strong></span>
+          <span class="small text-muted font-monospace ms-2">Throughput: <strong class="text-success" id="simThroughput">0 Mbps</strong></span>
+          <span class="small text-muted font-monospace ms-2">Congestion: <strong class="text-warning" id="simCongestion">0.0%</strong></span>
+          <span class="small text-muted font-monospace ms-2">Loss: <strong class="text-danger" id="simLoss">0.00%</strong></span>
+        </div>
+        <div class="small text-info font-monospace" id="simAlgoLabel">GPAR-GRADIENT</div>
+      </div>
+
+      <!-- Simulation Progress Bar -->
+      <div class="px-2 mb-2" id="simProgressWrapper">
+        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.72rem;">
+          <span class="text-muted font-monospace" id="simProgressLabel">Progress: 0 / 100 ticks</span>
+          <span class="text-info font-monospace" id="simProgressPct">0%</span>
+        </div>
+        <div class="progress" style="height: 5px; background: rgba(30, 41, 59, 0.9);">
+          <div class="progress-bar bg-info" role="progressbar" id="simProgressBar" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Legend & Interaction Hints -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center px-2 py-1 mb-2 gap-2">
+        <div class="small text-muted font-monospace">
+          <span class="status-dot green me-1"></span> Normal (&lt;50%)
+          <span class="status-dot yellow ms-2 me-1"></span> Moderate (50-74%)
+          <span class="status-dot red ms-2 me-1"></span> Congested (&ge;75%)
+          <span class="ms-2 text-warning">▲Û Predicted</span>
+          <span class="ms-2 text-dim">&bull; Grey = Failed</span>
+        </div>
+        <div class="small text-dim" id="editorHintText">
+          Drag nodes to move &bull; Double-click canvas to add node &bull; Shift+Drag to connect
+        </div>
+      </div>
+
+      <div class="network-viewport">
+        <canvas id="networkCanvas" tabindex="0"></canvas>
+        <div id="canvasTooltip" style="position: absolute; display: none; background: rgba(15, 23, 42, 0.95); border: 1px solid #38bdf8; border-radius: 6px; padding: 8px 12px; font-size: 11px; pointer-events: none; z-index: 50; box-shadow: 0 4px 15px rgba(0,0,0,0.5);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar: Properties Inspector & Traffic / Topology Forms -->
+  <div class="col-12 col-xl-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-sliders me-2 text-cyan"></i>Inspector &amp; Topology Controls
+      </div>
+
+      <!-- Nav tabs -->
+      <ul class="nav nav-pills nav-fill mb-3" id="sidebarTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active small py-1" id="tab-inspector-btn" data-bs-toggle="pill" data-bs-target="#tab-inspector" type="button" role="tab">Inspector</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link small py-1" id="tab-flow-btn" data-bs-toggle="pill" data-bs-target="#tab-flow" type="button" role="tab">+ Flow</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link small py-1" id="tab-node-btn" data-bs-toggle="pill" data-bs-target="#tab-node" type="button" role="tab">+ Node</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link small py-1" id="tab-link-btn" data-bs-toggle="pill" data-bs-target="#tab-link" type="button" role="tab">+ Link</button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="sidebarTabContent">
+
+        <!-- TAB 1: Node & Edge Properties Inspector -->
+        <div class="tab-pane fade show active" id="tab-inspector" role="tabpanel">
+          <div id="inspectorEmptyState" class="p-3 border rounded border-secondary text-center" style="background: rgba(15, 23, 42, 0.5);">
+            <i class="bi bi-hand-index-thumb fs-3 text-info d-block mb-2"></i>
+            <div class="small text-white fw-semibold mb-1">Click any Node or Link on the graph</div>
+            <p class="small text-dim mb-0">
+              Inspect router details, connected links, or edit link capacity, latency, direction, utilization, and failure status.
+            </p>
+          </div>
+
+          <!-- Node Inspector -->
+          <div id="nodeInspectorPanel" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-info text-dark font-monospace" id="inspNodeBadge">ROUTER</span>
+              <span class="small text-muted font-monospace" id="inspNodeRole">NORMAL</span>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Node ID</label>
+              <input type="text" class="form-control form-control-noc font-monospace" id="inspNodeId" readonly>
+            </div>
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Router Name</label>
+              <div class="input-group input-group-sm">
+                <input type="text" class="form-control form-control-noc" id="inspNodeName">
+                <button class="btn btn-outline-info" type="button" id="btnSaveNodeName">Save</button>
+              </div>
+            </div>
+            <div class="small text-muted mb-2">
+              Coordinates: <span class="font-monospace text-white" id="inspNodeCoords">(0, 0)</span> &bull;
+              Degree: <strong class="text-cyan" id="inspNodeDegree">0</strong>
+            </div>
+
+            <div class="d-flex gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-outline-success w-50" id="btnSetAsSource">Set Flow Source</button>
+              <button type="button" class="btn btn-sm btn-outline-warning w-50" id="btnSetAsDest">Set Flow Dest</button>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Connected Links</label>
+              <ul class="list-group list-group-flush small" id="inspNodeLinksList" style="max-height: 140px; overflow-y: auto;"></ul>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-outline-danger w-100 mt-2" id="btnInspDeleteNode">
+              <i class="bi bi-trash me-1"></i> Delete Node &amp; Incident Links
+            </button>
+          </div>
+
+          <!-- Edge Inspector -->
+          <div id="edgeInspectorPanel" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary font-monospace" id="inspEdgeId">LINK</span>
+              <span class="badge bg-success" id="inspEdgeStatusBadge">ACTIVE</span>
+            </div>
+
+            <div class="small text-muted mb-2 font-monospace" id="inspEdgeEndpoints">N0 ↔ N1</div>
+
+            <form id="formEditEdge">
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label text-muted small mb-1">Capacity (Mbps)</label>
+                  <input type="number" class="form-control form-control-noc form-control-sm" id="inspEdgeCapacity" min="5" max="10000" step="5" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label text-muted small mb-1">Base Latency (ms)</label>
+                  <input type="number" class="form-control form-control-noc form-control-sm" id="inspEdgeLatency" min="0.5" max="500" step="0.5" required>
+                </div>
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label text-muted small mb-1">Set Util (%)</label>
+                  <input type="number" class="form-control form-control-noc form-control-sm" id="inspEdgeUtil" min="0" max="100" step="5">
+                </div>
+                <div class="col-6">
+                  <label class="form-label text-muted small mb-1">Status</label>
+                  <select class="form-select form-select-noc form-select-sm" id="inspEdgeStatus">
+                    <option value="active">Active</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label text-muted small mb-1">Connection Type</label>
+                <select class="form-select form-select-noc form-select-sm" id="inspEdgeDirection">
+                  <option value="undirected">Undirected (Bidirectional ↔)</option>
+                  <option value="directed_uv">Directed (u → v)</option>
+                  <option value="directed_vu">Directed (v → u)</option>
+                </select>
+              </div>
+
+              <div class="p-2 border rounded border-secondary mb-2 small font-monospace" style="background: rgba(15, 23, 42, 0.6);">
+                <div>U: <strong class="text-white" id="inspEdgeLiveU">0%</strong> | Û: <strong class="text-warning" id="inspEdgeLiveUHat">0%</strong></div>
+                <div>C: <strong class="text-info" id="inspEdgeLiveC">0.00</strong> | B: <strong class="text-danger" id="inspEdgeLiveB">0.00</strong> | φ: <strong class="text-cyan" id="inspEdgeLivePhi">0.00</strong></div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-cyan w-50">
+                  <i class="bi bi-check2 me-1"></i>Apply
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger w-50" id="btnInspDeleteEdge">
+                  <i class="bi bi-trash me-1"></i>Delete Link
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 2: Traffic Flow -->
+        <div class="tab-pane fade" id="tab-flow" role="tabpanel">
+          <form id="formAddFlow">
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Source Router</label>
+              <select class="form-select form-select-noc" id="flowSource" required></select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Destination Router</label>
+              <select class="form-select form-select-noc" id="flowDestination" required></select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">Rate (Mbps)</label>
+                <input type="number" class="form-control form-control-noc" id="flowRate" value="30.0" min="1" max="500" step="5">
+              </div>
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">Pattern</label>
+                <select class="form-select form-select-noc" id="flowType">
+                  <option value="constant">Constant</option>
+                  <option value="random">Random Noise</option>
+                  <option value="bursty">Bursty Spikes</option>
+                  <option value="hotspot">Hotspot Surge</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-cyan w-100 mt-2">
+              <i class="bi bi-plus-circle me-1"></i> Add Active Flow
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 3: Add Router Node (Form) -->
+        <div class="tab-pane fade" id="tab-node" role="tabpanel">
+          <form id="formAddNode">
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Node ID (leave blank for Auto-ID)</label>
+              <input type="text" class="form-control form-control-noc" id="newNodeId" placeholder="Auto (e.g. N16)">
+            </div>
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Display Label</label>
+              <input type="text" class="form-control form-control-noc" id="newNodeName" placeholder="Edge Router">
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">X Coord (50-930)</label>
+                <input type="number" class="form-control form-control-noc" id="newNodeX" value="480" min="30" max="950">
+              </div>
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">Y Coord (50-520)</label>
+                <input type="number" class="form-control form-control-noc" id="newNodeY" value="280" min="30" max="530">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-outline-custom btn-sm w-100 mt-2 text-cyan">
+              <i class="bi bi-hdd-network me-1"></i> Create Router Node
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 4: Connect Link (Form) -->
+        <div class="tab-pane fade" id="tab-link" role="tabpanel">
+          <form id="formAddLink">
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Source Node (u)</label>
+              <select class="form-select form-select-noc" id="linkSource" required></select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label text-muted small mb-1">Target Node (v)</label>
+              <select class="form-select form-select-noc" id="linkTarget" required></select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">Bandwidth (Mbps)</label>
+                <input type="number" class="form-control form-control-noc" id="linkCapacity" value="100.0" min="5" max="10000" step="10">
+              </div>
+              <div class="col-6">
+                <label class="form-label text-muted small mb-1">Latency (ms)</label>
+                <input type="number" class="form-control form-control-noc" id="linkLatency" value="5.0" min="0.5" max="500" step="0.5">
+              </div>
+            </div>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="linkFormDirected">
+              <label class="form-check-label small text-muted" for="linkFormDirected">Directed Connection (u → v)</label>
+            </div>
+            <button type="submit" class="btn btn-outline-custom btn-sm w-100 mt-1 text-info">
+              <i class="bi bi-link-45deg me-1"></i> Connect Link
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+      <hr class="border-secondary my-3">
+
+      <div class="p-2 border rounded border-secondary" style="background: rgba(15, 23, 42, 0.5);">
+        <small class="text-cyan d-block fw-bold mb-1">Live GPAR Integration:</small>
+        <p class="small text-muted mb-0">
+          Every node, connection, capacity, or latency edit updates the live NetworkX graph and recalculates centrality (C), potentials (φ), and routes immediately.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Traffic Flows Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-shuffle me-2 text-info"></i>Active Traffic Flows &amp; Selected Routes
+        </div>
+        <span class="badge bg-secondary font-monospace">Hover or click a flow row to highlight route on graph</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Flow ID</th>
+              <th>Source → Destination</th>
+              <th>Pattern</th>
+              <th>Offered Rate</th>
+              <th>Path Latency</th>
+              <th>Packet Loss</th>
+              <th>Forwarding Path</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="activeFlowsBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Intelligence Control Centre + Router Queue & Packet Buffer Inspector -->
+  <div class="col-12 col-xl-5">
+    <div class="card-noc h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold text-white"><i class="bi bi-cpu-fill me-2 text-cyan"></i>AI Intelligence Control Centre</div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="simMasterAiSwitch" checked>
+          <label class="form-check-label small fw-bold text-cyan" for="simMasterAiSwitch" id="simMasterAiLabel">AI Routing: ON</label>
+        </div>
+      </div>
+      <div class="small text-muted font-monospace mb-2" id="simEffectiveFormula">φ(u,v) = 0.35U + 0.35Û + 0.15C + 0.15B</div>
+      <div class="row g-2 small mb-2">
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input sim-ai-comp" data-comp="current_util" type="checkbox" id="simCompU" checked><label class="form-check-label text-white" for="simCompU">Current Util (U)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input sim-ai-comp" data-comp="prediction" type="checkbox" id="simCompUHat" checked><label class="form-check-label text-white" for="simCompUHat">ML Prediction (Û)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input sim-ai-comp" data-comp="centrality" type="checkbox" id="simCompC" checked><label class="form-check-label text-white" for="simCompC">Centrality (C)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input sim-ai-comp" data-comp="burst" type="checkbox" id="simCompB" checked><label class="form-check-label text-white" for="simCompB">Burst Trend (B)</label></div></div>
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input sim-ai-comp" data-comp="gradient" type="checkbox" id="simCompGrad" checked><label class="form-check-label text-white" for="simCompGrad">Online Gradient Weight Optimization</label></div></div>
+      </div>
+      <div class="p-2 rounded border border-secondary small text-muted" style="background: rgba(15, 23, 42, 0.55);">
+        Mode: <strong class="text-info font-monospace" id="simAiModeText">GPAR-Gradient (Adaptive AI)</strong> — Switching AI OFF switches to static base-latency shortest-path at the next tick without resetting metrics.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-7">
+    <div class="card-noc h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="fw-bold text-white"><i class="bi bi-layers-half me-2 text-warning"></i>Router Queue &amp; Packet Buffer Inspector</div>
+        <select class="form-select form-select-noc form-select-sm" id="simQueueLinkSelect" style="max-width: 210px;"></select>
+      </div>
+      <div class="mb-2">
+        <div class="d-flex justify-content-between small font-monospace mb-1">
+          <span class="text-muted">Buffer Occupancy (<span id="simQBufCap">10.0</span> Mbits finite link queue)</span>
+          <span class="text-cyan" id="simQBufPct">0.0% (0.00 Mbits)</span>
+        </div>
+        <div class="queue-cell-strip" id="simQueueCells"></div>
+      </div>
+      <div class="row g-2 small font-monospace mb-2">
+        <div class="col-4 col-md-2"><div class="text-dim">Incoming</div><strong class="text-white" id="simQIn">0.0 Mbps</strong></div>
+        <div class="col-4 col-md-2"><div class="text-dim">Outgoing</div><strong class="text-success" id="simQOut">0.0 Mbps</strong></div>
+        <div class="col-4 col-md-2"><div class="text-dim">Capacity</div><strong class="text-info" id="simQCap">100 Mbps</strong></div>
+        <div class="col-4 col-md-2"><div class="text-dim">Dropped</div><strong class="text-danger" id="simQDrop">0.00 Mbps</strong></div>
+        <div class="col-4 col-md-2"><div class="text-dim">Queue Delay</div><strong class="text-warning" id="simQQDelay">0.0 ms</strong></div>
+        <div class="col-4 col-md-2"><div class="text-dim">Pred Util Û</div><strong class="text-cyan" id="simQPred">0.0%</strong></div>
+      </div>
+      <div style="height: 155px;"><canvas id="simQueueHistoryChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

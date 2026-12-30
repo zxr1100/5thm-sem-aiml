@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header Card -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-cpu text-info me-2"></i>GPAR Dynamic Potential Engine & Weight Adaptation
+          </h4>
+          <p class="text-muted small mb-0">
+            Formulation: <span class="text-cyan font-monospace">φ(u,v) = α·U + β·Û + γ·C + δ·B</span>. 
+            Potential-weighted Dijkstra routes packets along paths minimizing cumulative potential.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge-algo">MODE: ONLINE GRADIENT DESCENT</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1: Adaptive Weights Display -->
+  <div class="col-6 col-md-3">
+    <div class="card-noc text-center">
+      <div class="card-title-noc justify-content-center">
+        <span>Current Util Weight (α)</span>
+      </div>
+      <div class="metric-value text-cyan" id="valAlpha">0.350</div>
+      <small class="text-muted">Reactive Congestion</small>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc text-center">
+      <div class="card-title-noc justify-content-center">
+        <span>Predicted Util Weight (β)</span>
+      </div>
+      <div class="metric-value text-warning" id="valBeta">0.350</div>
+      <small class="text-muted">Proactive Forecasting</small>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc text-center">
+      <div class="card-title-noc justify-content-center">
+        <span>Centrality Weight (γ)</span>
+      </div>
+      <div class="metric-value text-info" id="valGamma">0.150</div>
+      <small class="text-muted">Bridge / Hub Protection</small>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc text-center">
+      <div class="card-title-noc justify-content-center">
+        <span>Burst Trend Weight (δ)</span>
+      </div>
+      <div class="metric-value text-danger" id="valDelta">0.150</div>
+      <small class="text-muted">Surge Dampening</small>
+    </div>
+  </div>
+
+  <!-- Row 2: Route Inspector (Dijkstra Shortest vs GPAR Min-Potential) -->
+  <div class="col-12 col-lg-5">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-compass me-2 text-info"></i>Route Inspector: Shortest vs. Min-Potential Path
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label text-muted small mb-1">Source Router</label>
+          <select class="form-select form-select-noc" id="compRouteSource"></select>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted small mb-1">Destination Router</label>
+          <select class="form-select form-select-noc" id="compRouteTarget"></select>
+        </div>
+      </div>
+
+      <button class="btn btn-cyan w-100 mb-3" id="btnCompareRoutes">
+        <i class="bi bi-arrow-left-right me-1"></i> Inspect & Compare Routes
+      </button>
+
+      <div id="dijkstraRouteResult" class="mb-2"></div>
+      <div id="gparRouteResult"></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Manual Weight Adjustment Form -->
+  <div class="col-12 col-lg-7">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-sliders2 me-2 text-cyan"></i>Online Weight Configuration & Bounds
+      </div>
+      <p class="text-muted small mb-3">
+        In GPAR-Gradient mode, online gradient descent continuously updates these weights. 
+        You may also inject custom experimental values:
+      </p>
+
+      <form id="formWeights">
+        <div class="row g-3 mb-3">
+          <div class="col-3">
+            <label class="form-label text-muted small mb-1">Alpha (α)</label>
+            <input type="number" step="0.01" min="0.05" max="0.80" class="form-control form-control-noc" id="wAlpha" value="0.35">
+          </div>
+          <div class="col-3">
+            <label class="form-label text-muted small mb-1">Beta (β)</label>
+            <input type="number" step="0.01" min="0.05" max="0.80" class="form-control form-control-noc" id="wBeta" value="0.35">
+          </div>
+          <div class="col-3">
+            <label class="form-label text-muted small mb-1">Gamma (γ)</label>
+            <input type="number" step="0.01" min="0.05" max="0.80" class="form-control form-control-noc" id="wGamma" value="0.15">
+          </div>
+          <div class="col-3">
+            <label class="form-label text-muted small mb-1">Delta (δ)</label>
+            <input type="number" step="0.01" min="0.05" max="0.80" class="form-control form-control-noc" id="wDelta" value="0.15">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-outline-custom btn-sm">
+          <i class="bi bi-check2-circle me-1"></i> Apply Custom Weights
+        </button>
+      </form>
+
+      <div class="mt-4 p-3 border rounded border-secondary" style="background: rgba(15, 23, 42, 0.5);">
+        <small class="text-muted d-block fw-bold mb-1">Online Gradient Descent Objective Loss Function:</small>
+        <code class="text-white small font-monospace">
+          L(w) = 0.30·(Latency/35) + 0.35·Loss + 0.20·Congestion + 0.15·(1 - Fairness)
+        </code>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2.5: Interactive Graph of Weight Evolution (Online Gradient Descent) -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-graph-up me-2 text-warning"></i>Online Gradient Descent: Evolution of Routing Weights (α, β, γ, δ)
+        </div>
+        <span class="badge bg-dark border border-secondary text-cyan">Live Optimization Trace</span>
+      </div>
+      <div style="height: 250px;">
+        <canvas id="gparWeightsEvolutionChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Full Dynamic Link Potentials Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-diagram-2 me-2 text-info"></i>Dynamic Link Potentials & Multi-Signal Decomposition
+        </div>
+        <span class="badge bg-secondary font-monospace">φ(u,v) = αU + βÛ + γC + δB</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Link (u ↔ v)</th>
+              <th>Current Util (U)</th>
+              <th>Predicted Util (Û)</th>
+              <th>Centrality (C)</th>
+              <th>Burst Trend (B)</th>
+              <th>Total Potential φ</th>
+              <th>Effective Latency</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="gparPotentialsBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Control Centre + Explainable AI Decision Feed (GPAR Routing Page) -->
+  <div class="col-12 col-lg-5">
+    <div class="card-noc h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold text-white"><i class="bi bi-toggles text-cyan me-2"></i>AI Intelligence Control Centre</div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="gparMasterAiSwitch" checked>
+          <label class="form-check-label small fw-bold text-cyan" for="gparMasterAiSwitch" id="gparMasterAiLabel">AI Routing: ON</label>
+        </div>
+      </div>
+      <div class="small font-monospace text-info mb-2" id="gparEffectiveFormula">φ(u,v) = αU + βÛ + γC + δB</div>
+      <div class="row g-2 small mb-2">
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input gpar-ai-comp" data-comp="current_util" type="checkbox" id="gpCompU" checked><label class="form-check-label text-white" for="gpCompU">Current Util (U)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input gpar-ai-comp" data-comp="prediction" type="checkbox" id="gpCompUHat" checked><label class="form-check-label text-white" for="gpCompUHat">ML Prediction (Û)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input gpar-ai-comp" data-comp="centrality" type="checkbox" id="gpCompC" checked><label class="form-check-label text-white" for="gpCompC">Centrality (C)</label></div></div>
+        <div class="col-6"><div class="form-check form-switch"><input class="form-check-input gpar-ai-comp" data-comp="burst" type="checkbox" id="gpCompB" checked><label class="form-check-label text-white" for="gpCompB">Burst Trend (B)</label></div></div>
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input gpar-ai-comp" data-comp="gradient" type="checkbox" id="gpCompGrad" checked><label class="form-check-label text-white" for="gpCompGrad">Online Gradient Weight Optimization</label></div></div>
+      </div>
+      <div class="small text-muted">Active Mode: <strong class="text-cyan font-monospace" id="gparAiModeText">GPAR-Gradient</strong></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Explainable AI Decision Feed</div>
+      <div class="table-responsive" style="max-height:220px;overflow-y:auto;">
+        <table class="table-noc small">
+          <thead><tr><th>Tick</th><th>Event</th><th>Target</th><th>Transition</th><th>Reason</th></tr></thead>
+          <tbody id="gparDecisionFeedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

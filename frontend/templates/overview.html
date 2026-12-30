@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Top Hero / Architecture Banner -->
+  <div class="col-12">
+    <div class="card-noc bg-gradient" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.7) 100%);">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-cpu-fill text-info me-2"></i>Network Operations Cockpit &bull; GPAR Routing Engine
+          </h4>
+          <p class="text-muted small mb-0">
+            Proactive congestion avoidance via Dynamic Potential: 
+            <span class="text-cyan font-monospace">φ(u,v) = α·U + β·Û + γ·C + δ·B</span> 
+            with Online Gradient Weight Learning.
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="/live-lab" class="btn btn-cyan btn-sm">
+            <i class="bi bi-grid-1x2-fill me-1"></i> Open 4-Way Live Lab
+          </a>
+          <a href="/simulator" class="btn btn-outline-custom btn-sm">
+            <i class="bi bi-play-circle me-1"></i> Interactive Simulator
+          </a>
+          <a href="/comparison" class="btn btn-outline-custom btn-sm">
+            <i class="bi bi-bar-chart-line me-1"></i> Benchmark
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1: KPI Cards -->
+  <div class="col-6 col-md-3">
+    <div class="card-noc">
+      <div class="card-title-noc">
+        <span>Topology Nodes</span>
+        <i class="bi bi-hdd-network text-info"></i>
+      </div>
+      <div class="d-flex align-items-baseline">
+        <span class="metric-value text-white" id="ovTotalNodes">--</span>
+        <span class="metric-unit">Routers</span>
+      </div>
+      <div class="text-muted small mt-2">Active Links: <strong class="text-cyan" id="ovActiveLinks">--</strong></div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc">
+      <div class="card-title-noc">
+        <span>Average Latency (Latest Tick)</span>
+        <i class="bi bi-clock-history text-cyan"></i>
+      </div>
+      <div class="d-flex align-items-baseline">
+        <span class="metric-value text-cyan" id="ovAvgLatency">0.00</span>
+        <span class="metric-unit">ms</span>
+      </div>
+      <div class="text-muted small mt-2">Session Mean: <strong class="text-white" id="ovMeanLatency">0.00 ms</strong></div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc">
+      <div class="card-title-noc">
+        <span>Delivered Throughput</span>
+        <i class="bi bi-activity text-success"></i>
+      </div>
+      <div class="d-flex align-items-baseline">
+        <span class="metric-value text-success" id="ovThroughput">0.0</span>
+        <span class="metric-unit">Mbps</span>
+      </div>
+      <div class="text-muted small mt-2">Active Flows: <strong class="text-white" id="ovActiveFlows">--</strong></div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card-noc">
+      <div class="card-title-noc">
+        <span>Congestion Ratio</span>
+        <i class="bi bi-exclamation-triangle text-warning"></i>
+      </div>
+      <div class="d-flex align-items-baseline">
+        <span class="metric-value text-warning" id="ovCongestion">0.0%</span>
+        <span class="metric-unit">High Load</span>
+      </div>
+      <div class="text-muted small mt-2">Packet Loss: <strong class="text-danger" id="ovPacketLoss">0.00%</strong></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Live Telemetry Charts & Algorithm Status -->
+  <div class="col-12 col-lg-8">
+    <div class="card-noc h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-graph-up me-2 text-info"></i>Live Operational Telemetry (Last 30 Ticks)
+        </div>
+        <div class="small text-muted font-monospace">Real-time Feed</div>
+      </div>
+      <div style="height: 300px;">
+        <canvas id="overviewChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-shield-check me-2 text-success"></i>System Architecture & Mode
+      </div>
+      <ul class="list-group list-group-flush bg-transparent">
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between px-0">
+          <span class="text-muted">Active Algorithm:</span>
+          <span class="badge-algo" id="ovCurrentAlgo">GPAR-GRADIENT</span>
+        </li>
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between px-0">
+          <span class="text-muted">Prediction Model:</span>
+          <span class="text-cyan font-monospace" id="ovPredModel">Random Forest</span>
+        </li>
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between px-0">
+          <span class="text-muted">Bottleneck Reference:</span>
+          <span class="text-warning font-monospace" id="ovBottleneckRef">--</span>
+        </li>
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between px-0">
+          <span class="text-muted">Weight Adaptation:</span>
+          <span class="badge-green">Online Gradient Descent</span>
+        </li>
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between px-0">
+          <span class="text-muted">Resilience Mode:</span>
+          <span class="text-success">Auto Dynamic Reroute</span>
+        </li>
+      </ul>
+
+      <div class="mt-4 p-3 border rounded border-secondary" style="background: rgba(15, 23, 42, 0.6);">
+        <small class="text-muted d-block mb-1">GPAR Potential Formula:</small>
+        <code class="text-info fw-bold font-monospace">φ(u,v) = α·U + β·Û + γ·C + δ·B</code>
+        <div class="small text-dim mt-2">
+          Balances current queueing, forward forecasts, bridge criticality, and sudden traffic surges.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header -->
+  <div class="col-12">
+    <div class="card-noc p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-diagram-2 text-cyan me-2"></i>GPAR System Architecture &amp; Algorithm Execution Pipeline
+          </h4>
+          <p class="small text-muted mb-0">
+            Interactive architecture map, educational tick-by-tick execution replay, live 8-feature ML inspection, potential decomposition, and gradient optimization breakdown.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <select class="form-select form-select-noc form-select-sm" id="archSourceSelect" style="width:165px;">
+            <option value="main">Primary Simulator</option>
+            <option value="live_lab">Live Lab (GPAR Engine)</option>
+          </select>
+          <select class="form-select form-select-noc form-select-sm" id="archLinkSelect" style="width:155px;"></select>
+          <button class="btn btn-cyan btn-sm" id="btnArchRefresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh Live Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14-Component Interactive Architecture Diagram + Detail Inspector -->
+  <div class="col-12 col-lg-8">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-boxes text-info me-2"></i>14-Module Architecture Map (Click any component to inspect)</div>
+      <div class="row g-2 small" id="archComponentsGrid"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100" style="border-color: var(--accent-cyan);">
+      <div class="fw-bold text-cyan mb-2"><i class="bi bi-info-circle-fill me-2"></i>Module Inspector</div>
+      <div id="archComponentDetail" class="small text-muted">
+        Click any module card on the left to inspect its exact purpose, inputs, outputs, algorithm, and source files.
+      </div>
+    </div>
+  </div>
+
+  <!-- 12-Stage Animated Execution Pipeline (Educational Replay) -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+          <span class="fw-bold text-white"><i class="bi bi-fast-forward-circle text-warning me-2"></i>12-Stage GPAR Tick Execution Pipeline</span>
+          <span class="badge bg-dark border border-warning text-warning ms-2">Educational Replay (Matches Backend Execution Order)</span>
+        </div>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-cyan" id="btnPipePlay"><i class="bi bi-play-fill"></i> Play Pipeline</button>
+          <button class="btn btn-outline-custom" id="btnPipePause"><i class="bi bi-pause-fill"></i> Pause</button>
+          <button class="btn btn-outline-custom" id="btnPipePrev"><i class="bi bi-chevron-left"></i> Prev</button>
+          <button class="btn btn-outline-custom" id="btnPipeNext">Next <i class="bi bi-chevron-right"></i></button>
+          <button class="btn btn-outline-secondary" id="btnPipeReset">Reset</button>
+        </div>
+      </div>
+      <div class="row g-2 mb-2" id="archPipelineStages"></div>
+      <div class="p-2 rounded border border-secondary small text-light" id="archPipelineExplain" style="background:rgba(15,23,42,0.75);"></div>
+    </div>
+  </div>
+
+  <!-- ML Feature Vector + Mathematical Phi Breakdown + Gradient Optimization -->
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-cpu text-info me-2"></i>8-Feature ML Inference Vector</div>
+      <div class="small text-muted mb-2 font-monospace">Traces → Feature Extraction → Chronological Split → Train → Held-Out Eval → Joblib → Inference</div>
+      <div id="archMlFeaturesBox" class="small font-monospace"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-calculator text-cyan me-2"></i>Dynamic Potential φ(u,v) &amp; Edge Cost</div>
+      <div class="small text-cyan font-monospace mb-1" id="archFormulaText">φ(u,v) = αU + βÛ + γC + δB</div>
+      <div class="small text-muted font-monospace mb-2" id="archWeightCostText">w_GPAR = base_latency × (1 + 4φ)</div>
+      <div style="height:190px;"><canvas id="archPhiContribChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-sliders text-success me-2"></i>Gradient Weight Optimization</div>
+      <div class="small font-monospace text-info mb-2">L = 0.30·(Lat/35) + 0.35·Loss + 0.20·Cong + 0.15·(1−JFI)</div>
+      <div id="archGradientBox" class="small font-monospace text-muted"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/architecture.js"></script>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header & Benchmark Controls -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-bar-chart-line text-cyan me-2"></i>Algorithm Benchmark & Comparative Evaluation
+          </h4>
+          <p class="text-muted small mb-0">
+            Rigorous evaluation of <span class="text-white">Dijkstra, Bellman-Ford, GPAR-Prediction, and GPAR-Gradient</span> 
+            under identical topologies, random seeds, and heavy hotspot traffic.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select class="form-select form-select-noc" id="benchTopologySelect" style="width: 195px;">
+            <option value="gpar_demo">GPAR Intelligent Demo</option>
+            <option value="grid_4x4">4×4 Grid Network</option>
+            <option value="abilene">Abilene Backbone</option>
+            <option value="geant">GÉANT Backbone</option>
+            <option value="erdos_renyi">Erdős–Rényi</option>
+            <option value="barabasi_albert">Scale-Free</option>
+          </select>
+
+          <select class="form-select form-select-noc" id="benchScenarioSelect" style="width: 170px;">
+            <option value="bursty">Bursty Spikes</option>
+            <option value="normal">Normal Traffic</option>
+            <option value="surge">Traffic Surge</option>
+            <option value="hotspot">Hotspot (12 Flows)</option>
+            <option value="distributed">Distributed</option>
+          </select>
+
+          <button class="btn btn-cyan btn-sm" id="btnRunBenchmark">
+            <i class="bi bi-play-fill me-1"></i> Run Benchmark
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1: Summary Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-table me-2 text-info"></i>Simulation Measurements Summary Table (Identical Conditions)
+        </div>
+        <span class="badge bg-dark border border-secondary text-cyan" id="benchParityBadge">Shared Deterministic Trace &bull; Seed 42</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Routing Algorithm</th>
+              <th>Avg Latency</th>
+              <th>P95 Latency</th>
+              <th>Packet Loss (%)</th>
+              <th>Delivered Throughput</th>
+              <th>Congestion Ratio</th>
+              <th>Jain's Fairness Index</th>
+            </tr>
+          </thead>
+          <tbody id="benchmarkTableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Comparative Bar Charts -->
+  <div class="col-12 col-md-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-speedometer2 me-1 text-cyan"></i> Average Latency (ms)
+      </div>
+      <div style="height: 220px;">
+        <canvas id="benchLatencyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-exclamation-octagon me-1 text-danger"></i> Packet Loss (%)
+      </div>
+      <div style="height: 220px;">
+        <canvas id="benchLossChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-pie-chart me-1 text-info"></i> Jain's Fairness Index
+      </div>
+      <div style="height: 220px;">
+        <canvas id="benchFairnessChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Latency Time Series Evolution -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-graph-up me-2 text-success"></i>Time-Series Latency Behavior Across Algorithms
+      </div>
+      <div style="height: 280px;">
+        <canvas id="benchTimeSeriesChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

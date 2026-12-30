@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="liveLabRoot" class="row g-3">
+
+  <!-- Top Presentation & Synchronized Controls Header -->
+  <div class="col-12">
+    <div class="card-noc p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-grid-1x2-fill text-cyan me-2"></i>Live Routing Lab — Synchronized Four-Algorithm Comparison
+          </h4>
+          <div class="small text-muted">
+            Identical topology, seed (<strong class="text-white" id="labSeedBadge">42</strong>), shared demand trace &amp; synchronized 0.1s ticks.
+            Bottleneck Ref: <strong class="text-info font-monospace" id="labBottleneckCap">-- Mbps</strong> &bull;
+            Offered: <strong class="text-warning font-monospace" id="labOfferedTotal">-- Mbps</strong>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button class="btn btn-cyan btn-sm fw-bold" id="btnStartLiveDemo">
+            <i class="bi bi-easel2-fill me-1"></i>START LIVE DEMONSTRATION
+          </button>
+          <button class="btn btn-outline-custom btn-sm" id="btnLabFullscreen" title="Toggle Presentation Fullscreen">
+            <i class="bi bi-arrows-fullscreen me-1"></i>Fullscreen
+          </button>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-custom" id="btnZoomOut" title="Zoom Out">-</button>
+            <button class="btn btn-outline-custom" id="btnZoomReset" title="Reset Zoom">100%</button>
+            <button class="btn btn-outline-custom" id="btnZoomIn" title="Zoom In">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9-Stage Automatic Presentation Mode Bar (hidden until started) -->
+      <div id="demoPresBar" class="p-2 mb-3 rounded border border-info" style="display:none; background: rgba(6, 182, 212, 0.08);">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+          <div>
+            <span class="badge bg-info text-dark font-monospace me-2" id="demoStageBadge">STAGE 1 / 9</span>
+            <strong class="text-white" id="demoStageTitle">Normal Network Baseline</strong>
+          </div>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-info" id="btnDemoPauseResume"><i class="bi bi-pause-fill"></i> Pause</button>
+            <button class="btn btn-outline-info" id="btnDemoRepeat"><i class="bi bi-arrow-repeat"></i> Repeat Stage</button>
+            <button class="btn btn-outline-info" id="btnDemoSkip"><i class="bi bi-skip-forward-fill"></i> Skip</button>
+            <button class="btn btn-outline-warning" id="btnDemoRestart"><i class="bi bi-arrow-counterclockwise"></i> Restart</button>
+            <button class="btn btn-outline-secondary" id="btnDemoManual">Exit Demo</button>
+          </div>
+        </div>
+        <div class="small text-light mb-2" id="demoTeacherNote">Initializing synchronized networks under moderate baseline traffic...</div>
+        <div class="progress" style="height:6px; background:rgba(15,23,42,0.9);">
+          <div class="progress-bar bg-info" id="demoStageProgress" style="width:11%;"></div>
+        </div>
+      </div>
+
+      <!-- Shared Simulation & Scenario Controls -->
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+          <label class="form-label text-muted small mb-1">Topology</label>
+          <select class="form-select form-select-noc form-select-sm" id="labTopologySelect">
+            <option value="gpar_demo" selected>GPAR Intelligent Demo (8N)</option>
+            <option value="grid_4x4">4×4 Grid (16N)</option>
+            <option value="erdos_renyi">Erdős–Rényi Random</option>
+            <option value="barabasi_albert">Barabási–Albert Scale-Free</option>
+            <option value="abilene">Abilene US Backbone</option>
+            <option value="geant">GÉANT EU Backbone</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label text-muted small mb-1">Traffic Scenario</label>
+          <select class="form-select form-select-noc form-select-sm" id="labScenarioSelect">
+            <option value="bursty" selected>Bursty Spikes</option>
+            <option value="normal">Normal Traffic</option>
+            <option value="surge">Traffic Surge</option>
+            <option value="hotspot">Central Hotspot (12 Flows)</option>
+            <option value="distributed">Distributed Flows</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label text-muted small mb-1">Traffic Intensity</label>
+          <select class="form-select form-select-noc form-select-sm" id="labIntensitySelect">
+            <option value="light">Light (30% Ref Cap)</option>
+            <option value="normal">Normal (60% Ref Cap)</option>
+            <option value="heavy" selected>Heavy (85% Ref Cap)</option>
+            <option value="congestion">Congestion (110%)</option>
+            <option value="extreme">Extreme Stress (150%)</option>
+            <option value="raw">Raw Unscaled Flows</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-1">
+          <label class="form-label text-muted small mb-1">Ticks</label>
+          <select class="form-select form-select-noc form-select-sm" id="labDurationSelect">
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-5 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+          <button class="btn btn-cyan btn-sm" id="btnLabPlayPause"><i class="bi bi-play-fill me-1"></i>Play</button>
+          <button class="btn btn-outline-custom btn-sm" id="btnLabStep"><i class="bi bi-skip-forward me-1"></i>Step</button>
+          <button class="btn btn-outline-danger btn-sm" id="btnLabReset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+          <div class="d-flex align-items-center gap-1 ms-1">
+            <span class="small text-muted">Speed:</span>
+            <input type="range" id="labSpeedSlider" min="150" max="1000" value="650" style="width:75px;">
+          </div>
+          <span class="badge bg-dark border border-secondary font-monospace text-info" id="labClockBadge">Tick 0 / 100 (0.0s)</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Event / Shared Topology Editor Strip -->
+      <div class="progress my-2" style="height:5px; background:rgba(15,23,42,0.9);">
+        <div class="progress-bar bg-info" id="labProgressBar" style="width:0%;"></div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          <span class="small text-muted me-1">Shared Events:</span>
+          <button class="btn btn-sm btn-outline-info py-0 px-2" id="btnEvtSurge"><i class="bi bi-graph-up-arrow me-1"></i>Surge</button>
+          <select class="form-select form-select-noc form-select-sm py-0" id="labEventLinkSelect" style="width:140px; height:26px;"></select>
+          <button class="btn btn-sm btn-outline-danger py-0 px-2" id="btnEvtFailLink"><i class="bi bi-slash-circle me-1"></i>Fail Link</button>
+          <button class="btn btn-sm btn-outline-warning py-0 px-2" id="btnEvtReduceBw"><i class="bi bi-speedometer2 me-1"></i>-55% BW</button>
+          <button class="btn btn-sm btn-outline-success py-0 px-2" id="btnEvtRestore"><i class="bi bi-bandaid me-1"></i>Restore</button>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 small font-monospace">
+          <span class="text-muted"><span class="status-dot green"></span> &lt;50%</span>
+          <span class="text-muted"><span class="status-dot yellow"></span> 50-74%</span>
+          <span class="text-muted"><span class="status-dot red"></span> &ge;75%</span>
+          <span class="text-warning">▲Û Pred</span>
+          <span style="color:#d946ef;">--- Prev Route</span>
+          <span class="text-info">&bull; Dots = Representative Traffic Units</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2x2 Synchronized Network Grid -->
+  <div class="col-12 col-lg-6">
+    <div class="live-lab-panel" id="panel-dijkstra">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <div>
+          <strong class="text-white">1. Dijkstra Shortest-Path</strong>
+          <span class="badge bg-secondary ms-1 font-monospace" style="font-size:0.65rem;">BASELINE</span>
+          <span class="badge bg-success ms-1 best-badge" id="best-dijkstra" style="display:none;font-size:0.65rem;">BEST PERFORMER</span>
+        </div>
+        <span class="small font-monospace text-muted" id="meta-dijkstra">Obj: --</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2">
+        <canvas id="canvas-dijkstra"></canvas>
+        <div id="tip-dijkstra" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-1 text-center font-monospace small" id="metrics-dijkstra"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="live-lab-panel" id="panel-bellman_ford">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <div>
+          <strong class="text-white">2. Bellman-Ford Routing</strong>
+          <span class="badge bg-secondary ms-1 font-monospace" style="font-size:0.65rem;">BASELINE</span>
+          <span class="badge bg-success ms-1 best-badge" id="best-bellman_ford" style="display:none;font-size:0.65rem;">BEST PERFORMER</span>
+        </div>
+        <span class="small font-monospace text-muted" id="meta-bellman_ford">Obj: --</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2">
+        <canvas id="canvas-bellman_ford"></canvas>
+        <div id="tip-bellman_ford" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-1 text-center font-monospace small" id="metrics-bellman_ford"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="live-lab-panel" id="panel-gpar_prediction">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <div>
+          <strong class="text-info">3. GPAR-Prediction</strong>
+          <span class="badge bg-dark border border-info text-info ms-1 font-monospace" style="font-size:0.65rem;">FIXED WEIGHTS</span>
+          <span class="badge bg-success ms-1 best-badge" id="best-gpar_prediction" style="display:none;font-size:0.65rem;">BEST PERFORMER</span>
+        </div>
+        <span class="small font-monospace text-info" id="meta-gpar_prediction">Obj: --</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2">
+        <canvas id="canvas-gpar_prediction"></canvas>
+        <div id="tip-gpar_prediction" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-1 text-center font-monospace small" id="metrics-gpar_prediction"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="live-lab-panel proposed-ai-panel" id="panel-gpar_gradient">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <div>
+          <strong class="text-cyan">4. GPAR-Gradient</strong>
+          <span class="badge bg-info text-dark ms-1 fw-bold font-monospace" style="font-size:0.65rem;">PROPOSED AI ALGORITHM</span>
+          <span class="badge bg-success ms-1 best-badge" id="best-gpar_gradient" style="display:none;font-size:0.65rem;">BEST PERFORMER</span>
+        </div>
+        <span class="small font-monospace text-cyan" id="meta-gpar_gradient">Obj: --</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2">
+        <canvas id="canvas-gpar_gradient"></canvas>
+        <div id="tip-gpar_gradient" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-1 text-center font-monospace small" id="metrics-gpar_gradient"></div>
+    </div>
+  </div>
+
+  <!-- Four-Algorithm Queue Comparison Inspector -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-layers-half text-warning me-2"></i>Four-Algorithm Router &amp; Link Queue Buffer Comparison
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-muted">Inspect Link:</span>
+          <select class="form-select form-select-noc form-select-sm" id="labQueueLinkSelect" style="width:170px;"></select>
+        </div>
+      </div>
+      <div class="row g-2 mb-3" id="labQueueFourWayGrid">
+        <!-- Populated dynamically for all 4 algorithms -->
+      </div>
+      <div style="height:190px;"><canvas id="labQueueCompareChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Explainable AI Decision Feed + "Why Did GPAR Choose This Route?" -->
+  <div class="col-12 col-lg-7">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-lightbulb-fill text-cyan me-2"></i>Explainable AI Decision Feed (Deterministic Simulation Log)
+      </div>
+      <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+        <table class="table-noc small">
+          <thead><tr><th>Tick</th><th>Event</th><th>Target</th><th>Route / State Transition</th><th>Reason</th></tr></thead>
+          <tbody id="labDecisionFeedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-signpost-split-fill text-info me-2"></i>Why Did GPAR Choose This Route?
+      </div>
+      <div id="labWhyRouteBox" class="small font-monospace text-muted">
+        Step the simulation to inspect GPAR's hop potentials and path selection breakdown.
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Control Centre + Ablation Study -->
+  <div class="col-12 col-lg-5">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-toggles text-cyan me-2"></i>AI Intelligence Control Centre (Controlled Experiment)
+      </div>
+      <p class="small text-muted mb-2">
+        Run a controlled AI ON vs AI OFF comparison on the current topology &amp; trace without altering the 4 canonical panels above.
+      </p>
+      <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-cyan btn-sm" id="btnRunAiOnOff"><i class="bi bi-power me-1"></i>Run AI ON vs OFF Experiment</button>
+        <button class="btn btn-outline-custom btn-sm" id="btnRunAblation"><i class="bi bi-sliders2 me-1"></i>Run 7-Config Ablation Study</button>
+      </div>
+      <div id="labAiOnOffResult" class="small font-monospace text-muted"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-bar-chart-steps text-info me-2"></i>AI Component Ablation Results &amp; Event Timeline
+      </div>
+      <div id="labAblationContainer" class="table-responsive" style="max-height:220px;overflow-y:auto;">
+        <div class="small text-muted">Click "Run 7-Config Ablation Study" to quantify each component's real impact.</div>
+      </div>
+      <hr class="border-secondary my-2">
+      <div class="small text-muted mb-1 fw-bold">Synchronized Event Timeline:</div>
+      <div id="labEventTimeline" class="small font-monospace" style="max-height:95px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Final Results Ranking & Shared Comparison Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="fw-bold text-white">
+          <i class="bi bi-trophy-fill text-warning me-2"></i>Live Performance Comparison &amp; Objective Ranking
+        </div>
+        <div class="badge bg-dark border border-info text-cyan font-monospace" id="labRankingBanner">
+          L = 0.30·(Lat/35) + 0.35·Loss + 0.20·Cong + 0.15·(1−JFI)
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Algorithm</th>
+              <th>Avg Latency</th>
+              <th>P95 Latency</th>
+              <th>Packet Loss</th>
+              <th>Throughput</th>
+              <th>Congestion</th>
+              <th>Jain's Fairness</th>
+              <th>Route Changes</th>
+              <th>Objective L</th>
+              <th>Δ vs Dijkstra</th>
+            </tr>
+          </thead>
+          <tbody id="labComparisonTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Synchronized Time-Series Comparison Charts -->
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Average Latency vs Time (ms)</div><div style="height:210px;"><canvas id="labChartLatency"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">P95 Tail Latency vs Time (ms)</div><div style="height:210px;"><canvas id="labChartP95"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Packet Loss vs Time (%)</div><div style="height:210px;"><canvas id="labChartLoss"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Delivered Throughput vs Time (Mbps)</div><div style="height:210px;"><canvas id="labChartThroughput"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Congestion Ratio vs Time (%)</div><div style="height:210px;"><canvas id="labChartCongestion"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Jain's Fairness Index vs Time</div><div style="height:210px;"><canvas id="labChartFairness"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Routing Objective Score L vs Time</div><div style="height:210px;"><canvas id="labChartObjective"></canvas></div></div></div>
+  <div class="col-12 col-md-6"><div class="card-noc"><div class="small fw-bold text-white mb-2">Route Changes per Tick vs Time</div><div style="height:210px;"><canvas id="labChartRouteChanges"></canvas></div></div></div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/live_lab.js"></script>
+{% endblock %}

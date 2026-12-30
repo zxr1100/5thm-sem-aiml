@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header Card -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-robot text-cyan me-2"></i>Machine Learning &bull; Traffic Prediction Module
+          </h4>
+          <p class="text-muted small mb-0">
+            Chronological supervised learning pipeline forecasting future link utilization <span class="text-cyan font-monospace">Û(t+1)</span> 
+            from lag history, rolling statistics, and burst gradients without data leakage.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <select class="form-select form-select-noc" id="predictionModelSelect" style="min-width: 220px;">
+            <option value="random_forest">Random Forest Regressor</option>
+            <option value="linear_regression">Linear Regression</option>
+            <option value="ema">Exponential Smoothing (EMA)</option>
+            <option value="sma">Simple Moving Average (SMA)</option>
+          </select>
+          <button class="btn btn-outline-custom btn-sm text-cyan" id="btnRetrainModel">
+            <i class="bi bi-arrow-repeat me-1"></i> Retrain Models
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1: Actual vs Predicted Graph -->
+  <div class="col-12 col-lg-8">
+    <div class="card-noc h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-graph-up-arrow me-2 text-warning"></i>Actual Utilization vs. Predicted Utilization (Û)
+        </div>
+        <div class="badge bg-dark border border-secondary text-info">
+          Chronological Test Split (No Leakage)
+        </div>
+      </div>
+      <div style="height: 320px;">
+        <canvas id="predictionCurveChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Performance Summary & Features -->
+  <div class="col-12 col-lg-4">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-sliders me-2 text-info"></i>Feature Engineering & Pipeline
+      </div>
+
+      <div class="mb-3">
+        <small class="text-muted d-block mb-1">Extracted Feature Vector (8-dim):</small>
+        <ul class="list-group list-group-flush small bg-transparent">
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>U_t</code> &bull; Current Link Utilization
+          </li>
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>U_lag1, U_lag2</code> &bull; Autoregressive lag terms
+          </li>
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>rolling_mean3, rolling_mean5</code> &bull; Short-term moving averages
+          </li>
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>rolling_std5</code> &bull; Local traffic volatility
+          </li>
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>burst_slope</code> &bull; First difference utilization gradient
+          </li>
+          <li class="list-group-item bg-transparent text-white border-secondary px-0 py-1">
+            <code>time_sin</code> &bull; Periodic diurnal sinusoidal cycle
+          </li>
+        </ul>
+      </div>
+
+      <div class="p-3 border rounded border-secondary" style="background: rgba(15, 23, 42, 0.6);">
+        <small class="text-success fw-bold d-block mb-1">
+          <i class="bi bi-check-circle me-1"></i>Scientific Validation:
+        </small>
+        <p class="small text-muted mb-0">
+          Trained on strictly chronological past observations; evaluated on held-out future segments to ensure authentic zero-leakage regression performance.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Comprehensive Evaluation Metrics Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="fw-bold text-white mb-3">
+        <i class="bi bi-table me-2 text-cyan"></i>Comparative Model Performance on Held-Out Test Data
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Predictive Model</th>
+              <th>Mean Absolute Error (MAE)</th>
+              <th>Mean Squared Error (MSE)</th>
+              <th>Root Mean Squared Error (RMSE)</th>
+              <th>R² Score (Goodness of Fit)</th>
+            </tr>
+          </thead>
+          <tbody id="mlComparisonTableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

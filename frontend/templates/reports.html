@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header Card -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-file-earmark-bar-graph text-cyan me-2"></i>Analytics, Historical Sessions & Export
+          </h4>
+          <p class="text-muted small mb-0">
+            Persistent SQLite simulation logs, step telemetry records, and reproducible evaluation datasets.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-custom btn-sm text-cyan" id="btnDownloadCsv">
+            <i class="bi bi-download me-1"></i> Current Session CSV
+          </button>
+          <a href="/api/reports/export_bundle?type=live_lab_comparison" class="btn btn-outline-custom btn-sm text-info">Live Lab Ranking CSV</a>
+          <a href="/api/reports/export_bundle?type=live_lab_series" class="btn btn-outline-custom btn-sm">Lab Time-Series CSV</a>
+          <a href="/api/reports/export_bundle?type=queue_history" class="btn btn-outline-custom btn-sm">Queue History CSV</a>
+          <a href="/api/reports/export_bundle?type=ai_decisions" class="btn btn-outline-custom btn-sm">AI Decisions CSV</a>
+          <a href="/api/reports/export_bundle?type=digital_twin" class="btn btn-outline-custom btn-sm">Digital Twin CSV</a>
+          <a href="/api/reports/export_bundle?type=ablation" class="btn btn-outline-custom btn-sm">Ablation CSV</a>
+          <button class="btn btn-cyan btn-sm" id="btnPrintReport">
+            <i class="bi bi-printer me-1"></i> Print / Save PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Sessions Table -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-clock-history me-2 text-info"></i>Simulation Session History (SQLite Persistent Store)
+        </div>
+        <span class="badge bg-secondary font-monospace">SQLite Database Log</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-noc">
+          <thead>
+            <tr>
+              <th>Session ID</th>
+              <th>Timestamp</th>
+              <th>Topology</th>
+              <th>Algorithm</th>
+              <th>Steps</th>
+              <th>Avg Latency</th>
+              <th>Packet Loss</th>
+              <th>Throughput</th>
+              <th>Jain's Fairness</th>
+              <th>Export</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Lab 4-Way Experiment History -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-bold text-white">
+          <i class="bi bi-grid-1x2-fill me-2 text-cyan"></i>Live Lab 4-Way Synchronized Experiment History
+        </div>
+        <span class="badge bg-secondary font-monospace">Metadata + Rankings Logged</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table-noc small">
+          <thead>
+            <tr>
+              <th>Lab Run ID</th>
+              <th>Timestamp</th>
+              <th>Topology</th>
+              <th>Scenario / Intensity</th>
+              <th>Seed</th>
+              <th>Ticks</th>
+              <th>Best Algorithm</th>
+            </tr>
+          </thead>
+          <tbody id="liveLabHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Academic Project Details & Summary -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-mortarboard me-2 text-warning"></i>Project Architecture &amp; Evaluation Notes
+      </div>
+      <div class="row g-3 small text-muted">
+        <div class="col-md-6">
+          <p>
+            <strong>Project Title:</strong> AI-Powered Predictive Routing Algorithm for Computer Networks<br>
+            <strong>Proposed Algorithm:</strong> GPAR (Gradient-based Potential-Aware Routing)<br>
+            <strong>Evaluation Criterion:</strong> Objective L = 0.30·(Lat/35) + 0.35·Loss + 0.20·Congestion + 0.15·(1 − JFI)<br>
+            <strong>Experiment Metadata Included:</strong> Topology, scenario, intensity, seed, ticks, and software version.
+          </p>
+        </div>
+        <div class="col-md-6">
+          <p>
+            <strong>Core Methodology:</strong> Closed-loop monitoring, ML traffic prediction, potential-aware routing, finite-queue forwarding, and online gradient adaptation.<br>
+            <strong>Dynamic Potential:</strong> φ(u,v) = α·U + β·Û + γ·C + δ·B with bounded simplex projection [0.05, 0.70].<br>
+            <strong>Scientific Policy:</strong> All metrics come directly from simulated traffic physics and synchronized demand traces without hardcoded winners.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+

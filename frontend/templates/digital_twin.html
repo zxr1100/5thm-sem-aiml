@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Header & Controls -->
+  <div class="col-12">
+    <div class="card-noc p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h4 class="fw-bold text-white mb-1">
+            <i class="bi bi-intersect text-cyan me-2"></i>Predictive Network Digital Twin &amp; Future Congestion Intelligence
+          </h4>
+          <p class="small text-muted mb-0">
+            Clones live network state, queues, flows, and ML history into an isolated twin for multi-horizon recursive rollouts without modifying the active network.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select class="form-select form-select-noc form-select-sm" id="twinSourceSelect" style="width:165px;">
+            <option value="main">Primary Simulator</option>
+            <option value="live_lab">Live Lab (GPAR Engine)</option>
+          </select>
+          <select class="form-select form-select-noc form-select-sm" id="twinHorizonSelect" style="width:160px;">
+            <option value="1">1 Tick (+0.1s)</option>
+            <option value="5">5 Ticks (+0.5s)</option>
+            <option value="10" selected>10 Ticks (+1.0s)</option>
+            <option value="20">20 Ticks (+2.0s)</option>
+            <option value="50">50 Ticks (+5.0s)</option>
+          </select>
+          <button class="btn btn-cyan btn-sm" id="btnRunTwinForecast">
+            <i class="bi bi-cpu-fill me-1"></i>Sync &amp; Run Forecast
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small font-monospace">
+        <span class="badge bg-dark border border-info text-info" id="twinHorizonBadge">Horizon: +10 ticks (+1.0s)</span>
+        <span class="badge bg-dark border border-secondary text-warning" id="twinUncertaintyBadge">Recursive Forecast Uncertainty: ±--%</span>
+        <span class="badge bg-warning text-dark fw-bold" id="twinHypotheticalBadge" style="display:none;">HYPOTHETICAL WHAT-IF ASSUMPTIONS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dual Synchronized Network Graphs -->
+  <div class="col-12 col-lg-6">
+    <div class="card-noc h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong class="text-white"><i class="bi bi-hdd-network me-1 text-info"></i>Current Observed Network</strong>
+        <span class="badge bg-secondary font-monospace" id="twinCurTickBadge">Tick 0</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2" style="height:310px;">
+        <canvas id="canvasTwinCurrent"></canvas>
+        <div id="tipTwinCurrent" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-2 text-center small font-monospace" id="twinCurrentMetrics"></div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card-noc h-100" style="border-color: var(--accent-cyan);">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong class="text-cyan"><i class="bi bi-stars me-1"></i>Predictive Digital Twin (Forecasted Future State)</strong>
+        <span class="badge bg-info text-dark font-monospace" id="twinFutTickBadge">Target Tick 10</span>
+      </div>
+      <div class="live-lab-canvas-wrap mb-2" style="height:310px;">
+        <canvas id="canvasTwinFuture"></canvas>
+        <div id="tipTwinFuture" style="position:absolute;display:none;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:11px;pointer-events:none;z-index:40;"></div>
+      </div>
+      <div class="row g-2 text-center small font-monospace" id="twinFutureMetrics"></div>
+    </div>
+  </div>
+
+  <!-- What-If Experiments + Congestion Warning Cards -->
+  <div class="col-12 col-lg-5">
+    <div class="card-noc h-100">
+      <div class="fw-bold text-white mb-2"><i class="bi bi-flask text-warning me-2"></i>What-If Hypothetical Scenarios (Isolated Twin Only)</div>
+      <div class="row g-2 small mb-2">
+        <div class="col-6">
+          <label class="form-label text-muted mb-1">Traffic Demand Multiplier</label>
+          <select class="form-select form-select-noc form-select-sm" id="whatIfTrafficMult">
+            <option value="1.0" selected>1.0× (Current Demand)</option>
+            <option value="1.3">1.3× Demand Surge</option>
+            <option value="1.6">1.6× Heavy Surge</option>
+            <option value="2.0">2.0× Extreme Stress</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted mb-1">Twin AI Prediction</label>
+          <select class="form-select form-select-noc form-select-sm" id="whatIfAiEnabled">
+            <option value="unchanged" selected>Same as Live Engine</option>
+            <option value="true">Force AI ON (GPAR)</option>
+            <option value="false">Force AI OFF (Static)</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted mb-1">What-If Link Failure</label>
+          <select class="form-select form-select-noc form-select-sm" id="whatIfFailLink">
+            <option value="">None</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted mb-1">What-If -50% Bandwidth</label>
+          <select class="form-select form-select-noc form-select-sm" id="whatIfBwLink">
+            <option value="">None</option>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-outline-warning btn-sm w-50" id="btnRunWhatIf"><i class="bi bi-play-circle me-1"></i>Run What-If Twin</button>
+        <button class="btn btn-outline-secondary btn-sm w-50" id="btnResetWhatIf">Clear Assumptions</button>
+      </div>
+
+      <div class="fw-bold text-white small mb-2"><i class="bi bi-exclamation-diamond text-danger me-1"></i>Future Congestion &amp; Overflow Warnings</div>
+      <div id="twinWarningCards" style="max-height:200px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Candidate Route Evaluation + Future Congestion Map -->
+  <div class="col-12 col-lg-7">
+    <div class="card-noc h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="fw-bold text-white"><i class="bi bi-signpost-2-fill text-cyan me-2"></i>Predictive Candidate Route Evaluation</div>
+        <button class="btn btn-cyan btn-sm" id="btnApplyRecommendedRoute" disabled>
+          <i class="bi bi-check2-circle me-1"></i>Apply Recommended Strategy
+        </button>
+      </div>
+      <div class="table-responsive mb-3">
+        <table class="table-noc small">
+          <thead><tr><th>Strategy</th><th>Selected Path</th><th>Est Lat</th><th>Avg Queue</th><th>Est Loss</th><th>Obj Score</th></tr></thead>
+          <tbody id="twinCandidateTable"></tbody>
+        </table>
+      </div>
+
+      <div class="fw-bold text-white small mb-2">Future Congestion Map &amp; Forecast Uncertainty Ranges</div>
+      <div class="table-responsive" style="max-height:210px;overflow-y:auto;">
+        <table class="table-noc small">
+          <thead><tr><th>Link</th><th>Current U</th><th>Twin U (Range)</th><th>Twin Buf</th><th>Trajectory Status</th></tr></thead>
+          <tbody id="twinCongestionMapBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forecast Validation Ledger -->
+  <div class="col-12">
+    <div class="card-noc">
+      <div class="fw-bold text-white mb-2">
+        <i class="bi bi-patch-check-fill text-success me-2"></i>Digital Twin Forecast Validation (Predicted vs Observed Outcomes)
+      </div>
+      <div class="table-responsive">
+        <table class="table-noc small">
+          <thead>
+            <tr>
+              <th>Forecast Tick</th>
+              <th>Target Tick</th>
+              <th>Horizon</th>
+              <th>Pred Mean Util</th>
+              <th>Observed Mean Util</th>
+              <th>MAE</th>
+              <th>RMSE</th>
+              <th>Warning Accuracy</th>
+              <th>Assumption Integrity</th>
+            </tr>
+          </thead>
+          <tbody id="twinValidationBody">
+            <tr><td colspan="9" class="text-center text-muted">Run a forecast, then advance the primary simulation to its target tick to automatically score forecast accuracy.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/digital_twin.js"></script>
+{% endblock %}
